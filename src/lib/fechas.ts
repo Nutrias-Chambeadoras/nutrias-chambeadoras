@@ -86,6 +86,12 @@ export function proximaFechaAnual(mes: number, dia: number, hora: number, corrim
   return new Date(ahora);
 }
 
+/** Mañana a las 20:00 (hora de Paraguay). Siempre es el día siguiente, así que se corre un día cada día. */
+export function mananaALas20(ahora = Date.now()): Date {
+  const hoy = partesParaguay(new Date(ahora));
+  return horaParaguay(hoy.year, hoy.month, hoy.day + 1, 20);
+}
+
 export interface Desglose {
   d: number;
   h: number;

@@ -1,90 +1,27 @@
+import { useCallback, useState } from 'react';
 import { BotonAvisos } from '../components/BotonAvisos';
 import { BotonInstalar } from '../components/BotonInstalar';
 import { Contador } from '../components/Contador';
-import { ModalSeBusca } from '../components/ModalSeBusca';
-import { DEFAULT_CONFIG, rutaImagen, type SiteConfig } from '../lib/config';
-import { desglosar, proximaFechaAnual, proximoCobro } from '../lib/fechas';
+import { ModalGif } from '../components/ModalGif';
+import { NutriaTriste } from '../components/NutriaTriste';
+import { rutaImagen } from '../lib/config';
+import { mananaALas20 } from '../lib/fechas';
 import { useAhora, useSiteConfig } from '../lib/useSiteConfig';
 
-function TituloIntervencion({ plantilla, dias }: { plantilla: string; dias: number }) {
-  const texto = dias === 1 ? '1 día' : `${dias} días`;
-  const [antes, despues] = plantilla.includes('{dias}') ? plantilla.split('{dias}', 2) : [`${plantilla} `, ''];
-  return (
-    <h1 className="stage-title">
-      {antes}
-      <span className="glow">{texto}</span>
-      {despues}
-    </h1>
-  );
-}
-
-function Intervencion({ c, ahora }: { c: SiteConfig['intervencion']; ahora: number }) {
-  const desde = Date.parse(c.desde);
-  const inicio = Number.isNaN(desde) ? Date.parse(DEFAULT_CONFIG.intervencion.desde) : desde;
-  const transcurrido = ahora - inicio;
-
-  return (
-    <section id="intervenidos" className="stage">
-      <div className="stage-copy">
-        <p className="eyebrow">
-          <span className="live" /> Intervenidos
-        </p>
-        <TituloIntervencion plantilla={c.titulo} dias={desglosar(transcurrido).d} />
-        <p className="stage-phrase">{c.frase}</p>
-        <Contador ms={transcurrido} etiqueta="Tiempo intervenidos" />
-      </div>
-      <div className="stage-art">
-        <div className="bars" aria-hidden="true" />
-        {c.foto && <img src={rutaImagen(c.foto)} alt="Intervenido, tras las rejas" className="cutout" />}
-        {c.sello && <span className="stamp">{c.sello}</span>}
-      </div>
-      <div className="tape" aria-hidden="true" />
-    </section>
-  );
-}
-
-interface TarjetaProps {
-  id: string;
-  alt?: boolean;
-  eyebrow: string;
-  foto: string;
-  altFoto: string;
-  badge: string;
-  titulo: string;
-  texto: string;
-  objetivo: Date | null;
-  ahora: number;
-}
-
-function Tarjeta({ id, alt, eyebrow, foto, altFoto, badge, titulo, texto, objetivo, ahora }: TarjetaProps) {
-  const restante = objetivo ? objetivo.getTime() - ahora : 0;
-  const dias = desglosar(restante).d;
-  const pill = objetivo ? (dias === 0 ? '¡Es hoy!' : dias === 1 ? 'mañana' : `en ${dias} días`) : badge;
-
-  return (
-    <article id={id} className={`card${alt ? ' alt' : ''}`}>
-      <div className="card-art">
-        <img src={rutaImagen(foto)} alt={altFoto} />
-        <span className="pill">{pill}</span>
-      </div>
-      <div className="card-body">
-        <p className={`eyebrow${alt ? ' alt' : ''}`}>{eyebrow}</p>
-        <h2 className="card-title">{titulo}</h2>
-        <p className="card-text">{texto}</p>
-        {objetivo && <Contador ms={restante} etiqueta={`Cuenta regresiva: ${eyebrow}`} />}
-      </div>
-    </article>
-  );
-}
+const fechaLarga = new Intl.DateTimeFormat('es-PY', {
+  timeZone: 'America/Asuncion',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
 
 export function Home() {
   const { config } = useSiteConfig();
   const ahora = useAhora();
-  const conFechas = config.modo === 'contadores';
-  const { sueldo, aguinaldo } = config;
+  const [gifAbierto, setGifAbierto] = useState(false);
+  const cerrarGif = useCallback(() => setGifAbierto(false), []);
 
-  const cobro = conFechas ? proximoCobro(sueldo.dia, sueldo.hora, sueldo.corrimiento, ahora) : null;
-  const agui = conFechas ? proximaFechaAnual(aguinaldo.mes, aguinaldo.dia, sueldo.hora, sueldo.corrimiento, ahora) : null;
+  const objetivo = mananaALas20(ahora);
 
   return (
     <>
@@ -130,33 +67,20 @@ export function Home() {
           </aside>
         )}
 
-        {config.intervencion.visible && <Intervencion c={config.intervencion} ahora={ahora} />}
-
-        <div className="duo">
-          <Tarjeta
-            id="sueldo"
-            eyebrow="Cuando cobramos"
-            foto={sueldo.foto}
-            altFoto="Nutria esperando el sueldo"
-            badge={sueldo.badge}
-            titulo={sueldo.titulo}
-            texto={sueldo.texto}
-            objetivo={cobro}
-            ahora={ahora}
-          />
-          <Tarjeta
-            id="aguinaldo"
-            alt
-            eyebrow="El aguinaldo"
-            foto={aguinaldo.foto}
-            altFoto="Nutria esperando el aguinaldo"
-            badge={aguinaldo.badge}
-            titulo={aguinaldo.titulo}
-            texto={aguinaldo.texto}
-            objetivo={agui}
-            ahora={ahora}
-          />
-        </div>
+        <section className="hero">
+          <NutriaTriste />
+          <p className="eyebrow">
+            <span className="live" /> Esperando noticias
+          </p>
+          <h1 className="hero-titulo">Cuando informa BNF</h1>
+          <Contador ms={objetivo.getTime() - ahora} etiqueta="Cuenta regresiva: cuando informa BNF" />
+          <p className="hero-fecha">
+            Mañana, {fechaLarga.format(objetivo)} · 20:00 (hora de Paraguay)
+          </p>
+          <button type="button" className="hero-boton" onClick={() => setGifAbierto(true)}>
+            Adelantar cobro
+          </button>
+        </section>
       </main>
 
       <footer className="foot">
@@ -172,8 +96,7 @@ export function Home() {
         )}
       </footer>
 
-      {/* El cartel aparece primero, sin esperar a Firestore. Si el admin lo apaga, se cierra al llegar la config. */}
-      {config.sebusca.visible && <ModalSeBusca titulo={config.sebusca.titulo} foto={config.sebusca.foto} />}
+      {gifAbierto && <ModalGif onCerrar={cerrarGif} />}
     </>
   );
 }
